@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useSite } from "@/providers/SiteProvider";
@@ -9,31 +9,75 @@ import { pick } from "@/lib/i18n";
 export default function Hero() {
   const { settings, locale, t } = useSite();
   const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.15]);
-  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const title = pick(settings?.hero_title, locale, "We shape spaces that outlive us");
   const subtitle = pick(settings?.hero_subtitle, locale, "");
   const poster = settings?.hero_poster_url || "";
   const video = settings?.hero_video_url || "";
 
+  // Image hero: classic parallax while the section scrolls away.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
+  const imgScale = useTransform(scrollYProgress, [0, 1], [1, 1.15]);
+  const imgOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+
+  // Video hero: the section is pinned and scrolling drives the video —
+  // 0 = first frame, 1 = last frame, then the page continues.
+  const { scrollYProgress: scrub } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const vidScale = useTransform(scrub, [0, 1], [1, 1.08]);
+  const vidOpacity = useTransform(scrub, [0, 0.25], [1, 0]);
+
+  const y = video ? 0 : imgY;
+  const scale = video ? vidScale : imgScale;
+  const opacity = video ? vidOpacity : imgOpacity;
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    let raf = 0;
+    let current = 0;
+
+    // iOS only paints seeked frames after the video has played once.
+    const prime = () => {
+      v.play().then(() => v.pause()).catch(() => {});
+    };
+    if (v.readyState >= 1) prime();
+    else v.addEventListener("loadedmetadata", prime, { once: true });
+
+    const tick = () => {
+      const d = v.duration;
+      if (d && Number.isFinite(d)) {
+        const target = scrub.get() * Math.max(0, d - 0.05);
+        current += (target - current) * 0.25;
+        if (!v.seeking && Math.abs(v.currentTime - current) > 0.01) v.currentTime = current;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      v.removeEventListener("loadedmetadata", prime);
+    };
+  }, [video, scrub]);
+
   const words = title.split(" ");
 
   return (
-    <section ref={ref} className="relative h-[100svh] w-full overflow-hidden">
+    <section ref={ref} className={`relative w-full ${video ? "h-[300svh]" : "h-[100svh]"}`}>
+     <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
       {/* Cinematic background: video if provided, else poster image */}
       <motion.div style={{ y, scale }} className="absolute inset-0">
         {video ? (
           <video
+            ref={videoRef}
             className="h-full w-full object-cover"
             src={video}
             poster={poster}
-            autoPlay
             muted
-            loop
             playsInline
+            preload="auto"
           />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
@@ -117,6 +161,7 @@ export default function Hero() {
           />
         </div>
       </motion.div>
+     </div>
     </section>
   );
 }
