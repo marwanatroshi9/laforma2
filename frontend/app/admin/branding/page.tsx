@@ -153,13 +153,20 @@ export default function BrandingPage() {
           <div className="space-y-5">
             <MultiLang label="Hero title" value={s.hero_title} onChange={(v) => set("hero_title", v)} />
             <MultiLang label="Hero subtitle" value={s.hero_subtitle} onChange={(v) => set("hero_subtitle", v)} textarea />
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-5 md:grid-cols-3">
               <MediaPicker label="Hero video" value={s.hero_video_url} onChange={(v) => set("hero_video_url", v)} accept="video/*" />
+              <MediaPicker
+                label="Hero video (mobile, tall 9:16)"
+                value={s.content?.hero_video_mobile_url || ""}
+                onChange={(v) => set("content", { ...(s.content || {}), hero_video_mobile_url: v })}
+                accept="video/*"
+              />
               <MediaPicker label="Hero poster image" value={s.hero_poster_url} onChange={(v) => set("hero_poster_url", v)} />
             </div>
             <p className="text-xs text-ink/40">
-              Tip: keep hero videos small (ideally under ~25&nbsp;MB, muted, 1080p) for fast loading. The poster image
-              shows while the video loads, or if no video is set.
+              Tip: keep hero videos small (ideally under ~25&nbsp;MB, muted, 1080p) for fast loading. Phones and other
+              tall screens play the mobile video when one is set, so the whole picture fits with no cropping; otherwise
+              they use the main video. The poster image shows while the video loads, or if no video is set.
             </p>
           </div>
         </Card>

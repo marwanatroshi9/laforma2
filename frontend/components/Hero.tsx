@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useSite } from "@/providers/SiteProvider";
@@ -14,7 +14,21 @@ export default function Hero() {
   const title = pick(settings?.hero_title, locale, "We shape spaces that outlive us");
   const subtitle = pick(settings?.hero_subtitle, locale, "");
   const poster = settings?.hero_poster_url || "";
-  const video = settings?.hero_video_url || "";
+  const videoWide = settings?.hero_video_url || "";
+  const videoTall = settings?.content?.hero_video_mobile_url || "";
+  const video = videoWide || videoTall;
+
+  // Phones and other tall screens get the tall (9:16) video when one is set, so
+  // the whole picture fits with no cropping. Chosen in the browser before any
+  // src is set, so a phone never downloads the wide video first.
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    const mq = window.matchMedia("(max-aspect-ratio: 4/5)");
+    const choose = () => setSrc(mq.matches && videoTall ? videoTall : videoWide || videoTall);
+    choose();
+    mq.addEventListener("change", choose);
+    return () => mq.removeEventListener("change", choose);
+  }, [videoWide, videoTall]);
 
   // Image hero: classic parallax while the section scrolls away.
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
@@ -39,7 +53,7 @@ export default function Hero() {
 
   useEffect(() => {
     const v = videoRef.current;
-    if (!v) return;
+    if (!v || !src) return;
     let raf = 0;
     let current = 0;
 
@@ -65,20 +79,27 @@ export default function Hero() {
       cancelAnimationFrame(raf);
       v.removeEventListener("loadedmetadata", prime);
     };
-  }, [video, scrub]);
+  }, [src, scrub]);
 
   const words = title.split(" ");
 
+  // svh keeps the hero exactly one screen tall on phones; older phones and in-app
+  // browsers that don't know svh fall back to vh instead of collapsing.
   return (
-    <section ref={ref} className={`relative w-full ${video ? "h-[350svh]" : "h-[100svh]"}`}>
-     <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
+    <section
+      ref={ref}
+      className={`relative w-full ${
+        video ? "h-[350vh] supports-[height:100svh]:h-[350svh]" : "h-screen supports-[height:100svh]:h-[100svh]"
+      }`}
+    >
+     <div className="sticky top-0 h-screen w-full overflow-hidden supports-[height:100svh]:h-[100svh]">
       {/* Cinematic background: video if provided, else poster image */}
       <motion.div style={{ y, scale }} className="absolute inset-0">
         {video ? (
           <video
             ref={videoRef}
             className="h-full w-full object-cover"
-            src={video}
+            src={src || undefined}
             poster={poster}
             muted
             playsInline
