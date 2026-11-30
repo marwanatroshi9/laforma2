@@ -25,12 +25,17 @@ export default function Hero() {
   // Video hero: the section is pinned and scrolling drives the video —
   // 0 = first frame, 1 = last frame, then the page continues.
   const { scrollYProgress: scrub } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const vidScale = useTransform(scrub, [0, 1], [1, 1.08]);
-  const vidOpacity = useTransform(scrub, [0, 0.25], [1, 0]);
+  // Scroll budget: video plays over the first 75%, then the headline and
+  // buttons fade in, then they hold on screen before the page moves on.
+  const VIDEO_END = 0.75;
+  const vidScale = useTransform(scrub, [0, VIDEO_END], [1, 1.08]);
+  const vidOpacity = useTransform(scrub, [VIDEO_END, 0.85], [0, 1]);
+  const vidPointer = useTransform(scrub, (p) => (p > VIDEO_END ? "auto" : "none"));
 
   const y = video ? 0 : imgY;
   const scale = video ? vidScale : imgScale;
   const opacity = video ? vidOpacity : imgOpacity;
+  const pointerEvents = video ? vidPointer : "auto";
 
   useEffect(() => {
     const v = videoRef.current;
@@ -48,7 +53,7 @@ export default function Hero() {
     const tick = () => {
       const d = v.duration;
       if (d && Number.isFinite(d)) {
-        const target = scrub.get() * Math.max(0, d - 0.05);
+        const target = Math.min(1, scrub.get() / VIDEO_END) * Math.max(0, d - 0.05);
         current += (target - current) * 0.25;
         if (!v.seeking && Math.abs(v.currentTime - current) > 0.01) v.currentTime = current;
       }
@@ -65,7 +70,7 @@ export default function Hero() {
   const words = title.split(" ");
 
   return (
-    <section ref={ref} className={`relative w-full ${video ? "h-[300svh]" : "h-[100svh]"}`}>
+    <section ref={ref} className={`relative w-full ${video ? "h-[350svh]" : "h-[100svh]"}`}>
      <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
       {/* Cinematic background: video if provided, else poster image */}
       <motion.div style={{ y, scale }} className="absolute inset-0">
@@ -87,7 +92,7 @@ export default function Hero() {
       </motion.div>
 
       <motion.div
-        style={{ opacity }}
+        style={{ opacity, pointerEvents }}
         className="relative z-10 mx-auto flex h-full max-w-[1600px] flex-col justify-end px-6 pb-24 md:px-12 md:pb-28"
       >
         <motion.span
