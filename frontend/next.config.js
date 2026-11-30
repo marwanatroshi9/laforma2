@@ -11,6 +11,12 @@ const nextConfig = {
     ],
   },
   poweredByHeader: false,
+  experimental: {
+    // Next.js caps proxied request bodies at 10 MB, which silently truncated
+    // larger admin uploads sent through the /api rewrite. Match the backend's
+    // MAX_UPLOAD_MB (200).
+    middlewareClientMaxBodySize: "200mb",
+  },
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${backend}/api/:path*` },
