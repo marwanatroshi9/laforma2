@@ -24,6 +24,9 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
+# `next start` reads next.config.js at runtime (upload body limit, poweredByHeader);
+# without it those settings silently fall back to Next's defaults.
+COPY --from=builder /app/next.config.js ./next.config.js
 # node:alpine ships an unprivileged "node" user (uid 1000) — run as it.
 USER node
 EXPOSE 3000
