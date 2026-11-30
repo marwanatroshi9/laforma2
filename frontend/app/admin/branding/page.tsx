@@ -165,6 +165,15 @@ export default function BrandingPage() {
         </Card>
 
         <Card>
+          <h2 className="mb-5 font-heading text-xl text-ink">Seasonal effects</h2>
+          <SnowSettings
+            enabled={s.content?.snow_enabled === true}
+            amount={s.content?.snow_amount || "medium"}
+            onChange={(patch) => set("content", { ...(s.content || {}), ...patch })}
+          />
+        </Card>
+
+        <Card>
           <h2 className="mb-5 font-heading text-xl text-ink">Homepage — “The Studio” &amp; Stats</h2>
           <div className="space-y-6">
             <MultiLang
@@ -262,6 +271,72 @@ export default function BrandingPage() {
           <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+const SNOW_AMOUNTS: { value: string; label: string }[] = [
+  { value: "gentle", label: "Gentle" },
+  { value: "medium", label: "Medium" },
+  { value: "heavy", label: "Heavy" },
+];
+
+function SnowSettings({
+  enabled,
+  amount,
+  onChange,
+}: {
+  enabled: boolean;
+  amount: string;
+  onChange: (patch: { snow_enabled?: boolean; snow_amount?: string }) => void;
+}) {
+  return (
+    <div className="space-y-5">
+      <div className="flex items-start justify-between gap-6">
+        <div>
+          <p className="text-sm text-ink">Snowfall across the website</p>
+          <p className="mt-1 text-xs text-ink/40">
+            Soft, slowly falling snow over every page. Visitors who prefer reduced motion never see it.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          aria-label="Snowfall"
+          onClick={() => onChange({ snow_enabled: !enabled })}
+          className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors ${
+            enabled ? "border-accent bg-accent" : "border-line bg-ink/10"
+          }`}
+        >
+          <span
+            className={`absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow transition-all ${
+              enabled ? "left-[calc(100%-1.4rem)]" : "left-0.5"
+            }`}
+          />
+        </button>
+      </div>
+
+      <div className={enabled ? "" : "pointer-events-none opacity-40"}>
+        <span className="mb-2 block text-xs font-medium uppercase tracking-wider text-ink/60">Amount</span>
+        <div className="flex flex-wrap gap-3">
+          {SNOW_AMOUNTS.map((a) => (
+            <button
+              key={a.value}
+              type="button"
+              disabled={!enabled}
+              onClick={() => onChange({ snow_amount: a.value })}
+              className={`rounded-md border px-4 py-2 text-sm ${
+                amount === a.value ? "border-accent bg-accent/15 text-accent" : "border-line text-ink/50"
+              }`}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p className="text-xs text-ink/40">Remember to press “Save changes”. The site updates within a few seconds.</p>
     </div>
   );
 }

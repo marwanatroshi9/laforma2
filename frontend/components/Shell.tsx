@@ -8,6 +8,7 @@ import SmoothScroll from "@/providers/SmoothScroll";
 import LoadingScreen from "@/components/LoadingScreen";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Snow from "@/components/Snow";
 
 export default function Shell({
   settings,
@@ -43,6 +44,7 @@ export default function Shell({
           </AnimatePresence>
         </main>
         <Footer />
+        <Snow />
       </SmoothScroll>
     </SiteProvider>
   );
